@@ -9,6 +9,7 @@
 #define CAPY_BENCHMARK_PLATFORM_MAX 64u
 #define CAPY_BENCHMARK_REASON_MAX 128u
 #define CAPY_BENCHMARK_SERIAL_MAX 1024u
+#define CAPY_BENCHMARK_MAX_SAMPLES 256u
 
 enum capy_benchmark_result_code {
   CAPY_BENCHMARK_PASS = 0,
@@ -75,6 +76,17 @@ struct capy_benchmark_replay {
   uint32_t frame_budget;
 };
 
+struct capy_benchmark_collector {
+  uint32_t frame_times_us[CAPY_BENCHMARK_MAX_SAMPLES];
+  uint32_t count;
+  uint32_t max_input_latency_us;
+  uint32_t dropped_events;
+  uint32_t memory_peak_kib;
+  uint32_t cpu_usage_milli;
+  uint32_t last_state_checksum;
+  uint64_t total_frame_us;
+};
+
 void capy_benchmark_report_init(struct capy_benchmark_report *report,
                                 const char *name,
                                 const char *benchmark_version,
@@ -123,5 +135,14 @@ int capy_benchmark_report_parse(const char *text, size_t len,
                                 struct capy_benchmark_report *out);
 int capy_benchmark_evaluation_parse(const char *text, size_t len,
                                     struct capy_benchmark_evaluation *out);
+
+void capy_benchmark_collector_init(struct capy_benchmark_collector *c);
+int capy_benchmark_collector_push(struct capy_benchmark_collector *c,
+                                  uint32_t frame_time_us,
+                                  uint32_t input_latency_us,
+                                  uint32_t state_checksum);
+int capy_benchmark_collector_finalize(
+    const struct capy_benchmark_collector *c,
+    struct capy_benchmark_metrics *out);
 
 #endif

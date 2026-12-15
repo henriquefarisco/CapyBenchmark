@@ -1,6 +1,6 @@
 # CapyBenchmark
 
-Version: 0.0.12
+Version: 0.0.13
 
 CapyBenchmark owns deterministic benchmark report validation for external CapyOS services.
 
