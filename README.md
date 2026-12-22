@@ -2,12 +2,26 @@
 
 Version: 0.0.13
 
-CapyBenchmark owns deterministic benchmark report validation for external CapyOS services.
+> **Status:** `0.0.13-alpha` (abaixo da `1.0`).
 
-## Validation
+---
+
+## 🇧🇷 Português
+
+**CapyBenchmark** fornece a validação determinística de relatórios de benchmark e o coletor de métricas de desempenho para o ecossistema CapyOS.
+
+## 🇺🇸 English
+
+**CapyBenchmark** owns deterministic benchmark report validation and performance metric collection for external CapyOS services.
+
+## 🇪🇸 Español
+
+**CapyBenchmark** proporciona la validación determinista de informes de rendimiento para el ecosistema CapyOS.
+
+---
+
+## Validação / Validation
 
 ```sh
 make validate
 ```
-
-The release gate compiles with strict C warnings, runs benchmark contract tests, checks release metadata and verifies hardened compile flags.
