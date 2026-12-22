@@ -781,3 +781,89 @@ int capy_benchmark_thresholds_parse(const char *text, size_t len,
   *out = tmp;
   return 1;
 }
+
+void capy_benchmark_collector_init(struct capy_benchmark_collector *c) {
+  if (!c) {
+    return;
+  }
+  capy_benchmark_zero(c, sizeof(*c));
+}
+
+int capy_benchmark_collector_push(struct capy_benchmark_collector *c,
+                                  uint32_t frame_time_us,
+                                  uint32_t input_latency_us,
+                                  uint32_t state_checksum) {
+  if (!c || c->count >= CAPY_BENCHMARK_MAX_SAMPLES) {
+    return 0;
+  }
+  c->frame_times_us[c->count++] = frame_time_us;
+  c->total_frame_us += (uint64_t)frame_time_us;
+  if (input_latency_us > c->max_input_latency_us) {
+    c->max_input_latency_us = input_latency_us;
+  }
+  c->last_state_checksum = state_checksum;
+  return 1;
+}
+
+int capy_benchmark_collector_finalize(
+    const struct capy_benchmark_collector *c,
+    struct capy_benchmark_metrics *out) {
+  uint32_t sorted[CAPY_BENCHMARK_MAX_SAMPLES];
+  uint32_t n;
+  uint32_t p95_idx;
+  uint32_t p99_idx;
+  uint64_t fps_milli;
+  if (!out) {
+    return 0;
+  }
+  capy_benchmark_zero(out, sizeof(*out));
+  if (!c || c->count == 0u || c->count > CAPY_BENCHMARK_MAX_SAMPLES) {
+    return 0;
+  }
+  n = c->count;
+  for (uint32_t i = 0u; i < n; ++i) {
+    sorted[i] = c->frame_times_us[i];
+  }
+  for (uint32_t i = 1u; i < n; ++i) {
+    uint32_t key = sorted[i];
+    uint32_t j = i;
+    while (j > 0u && sorted[j - 1u] > key) {
+      sorted[j] = sorted[j - 1u];
+      --j;
+    }
+    sorted[j] = key;
+  }
+  p95_idx = (n * 95u) / 100u;
+  if (p95_idx >= n) {
+    p95_idx = n - 1u;
+  }
+  p99_idx = (n * 99u) / 100u;
+  if (p99_idx >= n) {
+    p99_idx = n - 1u;
+  }
+  if (c->total_frame_us == 0u) {
+    fps_milli = 0xFFFFFFFFu;
+  } else {
+    fps_milli = ((uint64_t)n * 1000000000ULL) / c->total_frame_us;
+    if (fps_milli == 0u) {
+      fps_milli = 1u;
+    } else if (fps_milli > 0xFFFFFFFFu) {
+      fps_milli = 0xFFFFFFFFu;
+    }
+  }
+  out->average_fps_milli = (uint32_t)fps_milli;
+  out->p95_frame_time_us = sorted[p95_idx];
+  if (out->p95_frame_time_us == 0u) {
+    out->p95_frame_time_us = 1u;
+  }
+  out->p99_frame_time_us = sorted[p99_idx];
+  if (out->p99_frame_time_us == 0u) {
+    out->p99_frame_time_us = 1u;
+  }
+  out->input_latency_us = c->max_input_latency_us;
+  out->cpu_usage_milli = c->cpu_usage_milli;
+  out->memory_peak_kib = c->memory_peak_kib;
+  out->dropped_events = c->dropped_events;
+  out->state_checksum = c->last_state_checksum;
+  return 1;
+}

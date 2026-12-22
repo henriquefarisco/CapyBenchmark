@@ -7,7 +7,7 @@ orchestration.
 
 ## CapyOS reference version
 
-- CapyOS core pinned for this contract: `0.10.0-alpha.1+20260903`
+- CapyOS core pinned for this contract: `0.16.0+20261213` (`CapyBenchmark 0.0.13`, Etapa 16)
 - Authoritative cross-repo matrix: [`CapyOS/docs/reference/integration/compatibility-matrix.md`](../../CapyOS/docs/reference/integration/compatibility-matrix.md)
 - Canonical manifest format consumed by the in-tree adapter: [`CapyOS/docs/reference/integration/capypkg-publisher-manifest-format.md`](../../CapyOS/docs/reference/integration/capypkg-publisher-manifest-format.md)
 - Manual deploy runbook: [`CapyOS/docs/operations/manual-module-deploy-runbook.md`](../../CapyOS/docs/operations/manual-module-deploy-runbook.md)
@@ -21,8 +21,7 @@ Authoritative CapyOS references:
 
 ## Owned ABI
 
-CapyBenchmark owns the `capy-benchmark-report` ABI (v1, planned —
-runtime integration gated by Etapas 15-16).
+CapyBenchmark owns the `capy-benchmark-report` ABI (v1, active in Etapa 16). In `0.0.13`, additive freestanding sample collector helpers (`capy_benchmark_collector_init`, `capy_benchmark_collector_push`, `capy_benchmark_collector_finalize`) aggregate frame times (p95/p99), input latency, average FPS, dropped events, memory peak, CPU usage, and deterministic final state checksum while preserving v1 serialization and evaluator compatibility.
 
 This ABI covers:
 

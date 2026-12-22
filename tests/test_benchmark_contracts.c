@@ -974,6 +974,51 @@ static void test_failing_metrics_invalid_report(void) {
          CAPY_BENCHMARK_METRIC_INVALID_REPORT);
 }
 
+static void test_collector_computes_percentiles_fps_and_overflow(void) {
+  struct capy_benchmark_collector c;
+  struct capy_benchmark_metrics m;
+  struct capy_benchmark_report rep;
+  struct capy_benchmark_thresholds th;
+  struct capy_benchmark_evaluation ev;
+  char serial[CAPY_BENCHMARK_SERIAL_MAX];
+  capy_benchmark_collector_init(&c);
+  EXPECT(capy_benchmark_collector_finalize(&c, &m) == 0);
+  EXPECT(capy_benchmark_collector_push(0, 1000u, 100u, 1u) == 0);
+  for (uint32_t i = 0u; i < 100u; ++i) {
+    uint32_t ft = 1000u + i * 100u;
+    uint32_t lat = (i == 50u) ? 420u : 150u;
+    EXPECT(capy_benchmark_collector_push(&c, ft, lat, 0xABC00000u + i) == 1);
+  }
+  c.dropped_events = 0u;
+  c.memory_peak_kib = 2048u;
+  c.cpu_usage_milli = 320u;
+  EXPECT(capy_benchmark_collector_finalize(&c, &m) == 1);
+  EXPECT(m.p95_frame_time_us == 10500u);
+  EXPECT(m.p99_frame_time_us == 10900u);
+  EXPECT(m.input_latency_us == 420u);
+  EXPECT(m.state_checksum == 0xABC00000u + 99u);
+  EXPECT(m.memory_peak_kib == 2048u);
+  EXPECT(m.average_fps_milli > 160000u && m.average_fps_milli < 170000u);
+
+  capy_benchmark_report_init(&rep, "snake-replay", "0.2.0", "0.0.13", "host");
+  rep.metrics = m;
+  EXPECT(capy_benchmark_report_valid(&rep) == 1);
+  EXPECT(capy_benchmark_report_serialize(&rep, serial, sizeof(serial)) > 0);
+  memset(&th, 0, sizeof(th));
+  th.min_average_fps_milli = 60000u;
+  th.max_p95_frame_time_us = 16667u;
+  th.expected_state_checksum = 0xABC00000u + 99u;
+  th.require_state_checksum = 1u;
+  capy_benchmark_evaluate(&rep, &th, &ev);
+  EXPECT(ev.code == CAPY_BENCHMARK_PASS);
+
+  capy_benchmark_collector_init(&c);
+  for (uint32_t i = 0u; i < CAPY_BENCHMARK_MAX_SAMPLES; ++i) {
+    EXPECT(capy_benchmark_collector_push(&c, 5000u, 100u, i) == 1);
+  }
+  EXPECT(capy_benchmark_collector_push(&c, 5000u, 100u, 999u) == 0);
+}
+
 int main(void) {
   test_valid_report_passes_thresholds();
   test_regression_fails_closed();
@@ -1032,5 +1077,6 @@ int main(void) {
   test_thresholds_round_trip_all_zero();
   test_thresholds_parse_rejects_malformed();
   test_thresholds_serialize_fails_closed_on_small_buffer();
+  test_collector_computes_percentiles_fps_and_overflow();
   return failures == 0 ? 0 : 1;
 }
